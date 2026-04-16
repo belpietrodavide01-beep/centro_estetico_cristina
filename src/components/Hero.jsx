@@ -79,7 +79,8 @@ function ServicePill({ name, img, scale }) {
         transform: `translate3d(0, 0, 0) scale(${scale})`,
         transformOrigin: 'bottom center',
         backfaceVisibility: 'hidden',
-        WebkitBackfaceVisibility: 'hidden'
+        WebkitBackfaceVisibility: 'hidden',
+        contain: 'paint' // Ottimizzazione intelligente: impedisce il repaint del parent durante la rotazione
       }}
     >
       <div

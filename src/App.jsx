@@ -28,15 +28,16 @@ function App() {
 
   useEffect(() => {
     const lenis = new Lenis({
-      duration: 1.2, // Un tocco più lento per eleganza
+      duration: 1.5, // Un tocco più lungo per una sensazione di "lusso pesante"
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       orientation: 'vertical',
       gestureOrientation: 'vertical',
       smoothWheel: true,
       wheelMultiplier: 1.0,
-      touchMultiplier: 1.5,
-      lerp: 0.08, // Più fluido e "pesante" in modo premium
+      touchMultiplier: 2.0, // Più reattività al tocco
+      lerp: 0.1, // Feeling "pesato" e premium
       syncTouch: true,
+      smoothTouch: true, // Ripristiniamo lo scroll premium su mobile
     })
 
     // Sincronizzazione atomica con GSAP

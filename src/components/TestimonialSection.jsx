@@ -1,6 +1,7 @@
-import React, { useRef } from 'react';
+import React, { useRef, useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, Star } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { motion, useInView } from 'framer-motion';
+import { gsap } from 'gsap';
 
 const REVIEWS = [
   {
@@ -56,20 +57,55 @@ const REVIEWS = [
 
 export default function TestimonialSection() {
   const scrollRef = useRef(null);
+  const containerRef = useRef(null);
+  const [isInteracting, setIsInteracting] = useState(false);
+  const autoPlayRef = useRef(null);
+  const timeoutRef = useRef(null);
 
-  const scrollLeft = () => {
-    if (scrollRef.current && scrollRef.current.firstElementChild) {
-      const cardOffset = scrollRef.current.firstElementChild.offsetWidth + 24; // 24 = gap-6 in pixels
-      scrollRef.current.scrollBy({ left: -cardOffset, behavior: 'smooth' });
-    }
+  const startAutoPlay = () => {
+    if (autoPlayRef.current) autoPlayRef.current.kill();
+    
+    autoPlayRef.current = gsap.to(scrollRef.current, {
+      scrollLeft: scrollRef.current.scrollWidth / 2,
+      duration: 60,
+      ease: "none",
+      repeat: -1,
+      modifiers: {
+        scrollLeft: (value) => {
+          return parseFloat(value) % (scrollRef.current.scrollWidth / 2);
+        }
+      }
+    });
   };
 
-  const scrollRight = () => {
+  const stopAutoPlay = () => {
+    if (autoPlayRef.current) autoPlayRef.current.pause();
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    
+    timeoutRef.current = setTimeout(() => {
+      if (autoPlayRef.current) autoPlayRef.current.play();
+    }, 3000); // Riparte dopo 3 secondi
+  };
+
+  useEffect(() => {
+    startAutoPlay();
+    return () => {
+      if (autoPlayRef.current) autoPlayRef.current.kill();
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    };
+  }, []);
+
+  const manualScroll = (direction) => {
     if (scrollRef.current && scrollRef.current.firstElementChild) {
+      if (autoPlayRef.current) autoPlayRef.current.pause();
       const cardOffset = scrollRef.current.firstElementChild.offsetWidth + 24;
-      scrollRef.current.scrollBy({ left: cardOffset, behavior: 'smooth' });
+      scrollRef.current.scrollBy({ left: direction * cardOffset, behavior: 'smooth' });
+      stopAutoPlay();
     }
   };
+
+  const scrollLeft = () => manualScroll(-1);
+  const scrollRight = () => manualScroll(1);
 
   return (
     <section className="w-full py-20 md:py-48 lg:py-56 px-6 lg:px-16" style={{ backgroundColor: '#faf9f6' }}>
@@ -140,11 +176,16 @@ export default function TestimonialSection() {
             viewport={{ once: true }}
             transition={{ delay: 0.4, duration: 1 }}
             ref={scrollRef}
-            className="flex overflow-x-auto no-scrollbar gap-6 mt-auto snap-x snap-mandatory py-4"
+            className="flex overflow-x-auto no-scrollbar gap-6 mt-auto snap-x snap-mandatory py-4 touch-pan-x"
+            onMouseEnter={() => autoPlayRef.current?.pause()}
+            onMouseLeave={() => autoPlayRef.current?.play()}
+            onTouchStart={stopAutoPlay}
+            onWheel={stopAutoPlay}
           >
-            {REVIEWS.map((review) => (
+            {/* Raddoppiamo le REVIEWS per il loop infinito */}
+            {[...REVIEWS, ...REVIEWS].map((review, index) => (
               <div 
-                key={review.id} 
+                key={`${review.id}-${index}`} 
                 className="bg-white rounded-[2rem] p-8 shadow-sm flex flex-col justify-between min-h-[250px] shrink-0 snap-center w-[85%] sm:w-[calc(50%-12px)] transition-transform hover:scale-[1.02]"
                 style={{ willChange: 'transform, opacity' }}
               >

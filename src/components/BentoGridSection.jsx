@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import { Star, Calendar, Sparkles, ChevronLeft, ChevronRight, ArrowUpRight } from 'lucide-react';
 import { motion, useInView } from 'framer-motion';
+import { gsap } from 'gsap';
 
 const REVIEWS = [
   {
@@ -49,7 +50,46 @@ export default function BentoGridSection() {
   }, []);
 
   const marqueeRef = useRef(null);
-  const isInView = useInView(marqueeRef, { amount: 0.1 });
+  const containerRef = useRef(null);
+  const animationRef = useRef(null);
+  const timeoutRef = useRef(null);
+
+  const startAnimation = () => {
+    if (!containerRef.current || !marqueeRef.current) return;
+    
+    if (animationRef.current) animationRef.current.kill();
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+
+    const scrollHeight = marqueeRef.current.offsetHeight / 2;
+    
+    // Usiamo y transform per massima compatibilità e performance
+    animationRef.current = gsap.to(marqueeRef.current, {
+      y: -scrollHeight,
+      duration: 35,
+      ease: "none",
+      repeat: -1,
+      onRepeat: () => {
+        gsap.set(marqueeRef.current, { y: 0 });
+      }
+    });
+  };
+
+  const handleInteraction = () => {
+    if (animationRef.current) animationRef.current.pause();
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    
+    timeoutRef.current = setTimeout(() => {
+      if (animationRef.current) animationRef.current.play();
+    }, 2000); // Riparte dopo 2 secondi di inattività
+  };
+
+  React.useEffect(() => {
+    startAnimation();
+    return () => {
+      if (animationRef.current) animationRef.current.kill();
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    };
+  }, []);
 
   return (
     <section className="w-full py-24 md:py-48 lg:py-56 px-6 lg:px-16" style={{ backgroundColor: '#f6f8f6' }}>
@@ -280,15 +320,18 @@ export default function BentoGridSection() {
               </div>
 
               {/* Masking Container for Marquee */}
-              <div className="relative flex-1 overflow-hidden mask-image-bento" ref={marqueeRef}>
-                {/* Due div iterati per creare l'effetto loop continuo */}
-                <div 
-                  className="flex flex-col gap-4 animate-marquee-vertical"
-                  style={{ 
-                    animationPlayState: isInView ? 'running' : 'paused',
-                    willChange: 'transform'
-                  }}
-                >
+              <div 
+                className="relative flex-1 overflow-hidden touch-pan-y" 
+                ref={containerRef}
+                onMouseEnter={() => animationRef.current?.pause()}
+                onMouseLeave={() => animationRef.current?.play()}
+                onTouchStart={handleInteraction}
+              >
+                {/* Overlay per sfumatura in alto (sostituisce mask-image pesante) */}
+                <div className="absolute top-0 left-0 w-full h-16 bg-gradient-to-b from-[#fdfcfb] to-transparent z-20 pointer-events-none" />
+                
+                {/* Content Container (Inner wrapper for transform) */}
+                <div className="flex flex-col gap-4" ref={marqueeRef}>
                   {/* Prima iterazione */}
                   {REVIEWS.map((r) => (
                     <div key={`a-${r.id}`} className="bg-white border border-stone-100 rounded-2xl p-5 shadow-sm flex flex-col gap-3 shrink-0">
@@ -320,14 +363,11 @@ export default function BentoGridSection() {
                     </div>
                   ))}
                 </div>
+
+                {/* Overlay per sfumatura in basso (sostituisce mask-image pesante) */}
+                <div className="absolute bottom-0 left-0 w-full h-16 bg-gradient-to-t from-[#fdfcfb] to-transparent z-20 pointer-events-none" />
               </div>
-              {/* CSS inline trick block per lo sbiadimento in alto/basso per le recensioni */}
-              <style dangerouslySetInnerHTML={{__html: `
-                .mask-image-bento {
-                  -webkit-mask-image: linear-gradient(to bottom, transparent, black 15%, black 85%, transparent);
-                  mask-image: linear-gradient(to bottom, transparent, black 15%, black 85%, transparent);
-                }
-              `}} />
+
 
             </motion.div>
 
